@@ -5,162 +5,244 @@
 }
 
 body {
-  font-family: "Arial Black", Arial, sans-serif;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  font-family: "Courier New", monospace;
+  background: linear-gradient(135deg, #f7df1e 0%, #ffd700 100%);
   min-height: 100vh;
   padding: 20px;
+  overflow-x: hidden;
 }
 
 .container {
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
 }
 
-/* Header */
-header {
-  background: #fff;
-  border: 5px solid #000;
-  box-shadow: 8px 8px 0 #000;
-  padding: 30px;
+.header {
+  text-align: center;
   margin-bottom: 40px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 20px;
+  animation: slideDown 0.8s ease-out;
 }
 
-h1 {
-  font-size: 2.5rem;
+.header h1 {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 900;
   color: #000;
+  text-shadow: 4px 4px 0px #333;
+  margin-bottom: 10px;
+  letter-spacing: -2px;
+}
+
+.header p {
+  font-size: 1.2rem;
+  color: #333;
+  font-weight: 700;
+}
+
+.controls {
+  background: #000;
+  border: 6px solid #333;
+  border-radius: 0;
+  padding: 30px;
+  margin-bottom: 40px;
+  box-shadow: 8px 8px 0px #333;
+  transform: rotate(-1deg);
+  animation: slideUp 0.8s ease-out 0.2s both;
+}
+
+.controls h2 {
+  color: #f7df1e;
+  font-size: 1.8rem;
+  margin-bottom: 20px;
   text-transform: uppercase;
   letter-spacing: 2px;
 }
 
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  color: #f7df1e;
+  font-weight: 700;
+  margin-bottom: 8px;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding: 15px;
+  border: 4px solid #f7df1e;
+  background: #fff;
+  font-family: "Courier New", monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 0;
+  outline: none;
+  transition: all 0.3s ease;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  border-color: #ffd700;
+  box-shadow: 4px 4px 0px #333;
+  transform: translate(-2px, -2px);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
 .btn {
-  background: #ffe600;
+  background: #f7df1e;
   color: #000;
   border: 4px solid #000;
   padding: 15px 30px;
+  font-family: "Courier New", monospace;
   font-size: 1.1rem;
-  font-weight: bold;
+  font-weight: 700;
   cursor: pointer;
   text-transform: uppercase;
-  box-shadow: 6px 6px 0 #000;
-  transition: all 0.2s;
+  letter-spacing: 1px;
+  transition: all 0.3s ease;
+  margin-right: 15px;
+  margin-bottom: 10px;
+  display: inline-block;
 }
 
 .btn:hover {
-  transform: translate(3px, 3px);
-  box-shadow: 3px 3px 0 #000;
+  background: #ffd700;
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px #333;
 }
 
 .btn:active {
-  transform: translate(6px, 6px);
-  box-shadow: 0 0 0 #000;
+  transform: translate(0, 0);
+  box-shadow: 2px 2px 0px #333;
 }
 
-/* Bento Grid Layout */
-.notes-grid {
+.btn-danger {
+  background: #ff4444;
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: #cc0000;
+}
+
+.btn-edit {
+  background: #44ff44;
+  color: #000;
+}
+
+.btn-edit:hover {
+  background: #00cc00;
+}
+
+.bento-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 30px;
-  margin-bottom: 40px;
+  animation: fadeIn 0.8s ease-out 0.4s both;
 }
 
-/* Note Card */
 .note-card {
   background: #fff;
-  border: 5px solid #000;
-  box-shadow: 8px 8px 0 #000;
+  border: 6px solid #000;
   padding: 25px;
   position: relative;
-  transition: all 0.3s;
-  display: flex;
-  flex-direction: column;
-  min-height: 200px;
+  transition: all 0.3s ease;
+  animation: popIn 0.6s ease-out;
+}
+
+.note-card:nth-child(odd) {
+  transform: rotate(1deg);
+}
+
+.note-card:nth-child(even) {
+  transform: rotate(-1deg);
 }
 
 .note-card:hover {
-  transform: translate(-4px, -4px);
-  box-shadow: 12px 12px 0 #000;
+  transform: rotate(0deg) scale(1.02);
+  box-shadow: 12px 12px 0px #333;
+  z-index: 10;
 }
 
-.note-card.color-1 {
-  background: #ff6b9d;
-}
-.note-card.color-2 {
-  background: #00f5ff;
-}
-.note-card.color-3 {
-  background: #c1ff72;
-}
-.note-card.color-4 {
-  background: #ffa07a;
-}
-.note-card.color-5 {
-  background: #dda0dd;
+.note-card::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  right: -3px;
+  bottom: -3px;
+  background: linear-gradient(45deg, #f7df1e, #ffd700, #f7df1e);
+  z-index: -1;
+  border-radius: 0;
 }
 
 .note-title {
-  font-size: 1.5rem;
+  font-size: 1.4rem;
+  font-weight: 900;
   color: #000;
   margin-bottom: 15px;
-  word-wrap: break-word;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-bottom: 3px solid #f7df1e;
+  padding-bottom: 8px;
 }
 
 .note-content {
-  font-family: Arial, sans-serif;
-  font-size: 1rem;
-  color: #000;
+  color: #333;
   line-height: 1.6;
-  flex-grow: 1;
-  margin-bottom: 15px;
+  margin-bottom: 20px;
+  font-size: 1rem;
   word-wrap: break-word;
-  white-space: pre-wrap;
 }
 
 .note-date {
-  font-size: 0.85rem;
-  color: #333;
+  font-size: 0.9rem;
+  color: #666;
+  font-weight: 700;
   margin-bottom: 15px;
-  font-family: Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .note-actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
-.btn-small {
-  background: #000;
-  color: #fff;
-  border: 3px solid #000;
-  padding: 10px 15px;
+.note-actions .btn {
+  padding: 10px 20px;
   font-size: 0.9rem;
-  font-weight: bold;
-  cursor: pointer;
-  text-transform: uppercase;
-  flex: 1;
-  transition: all 0.2s;
+  margin: 0;
 }
 
-.btn-small:hover {
-  background: #fff;
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  grid-column: 1 / -1;
+}
+
+.empty-state h3 {
+  font-size: 2rem;
   color: #000;
+  margin-bottom: 15px;
+  text-shadow: 2px 2px 0px #f7df1e;
 }
 
-.btn-delete {
-  background: #ff1744;
-  border-color: #000;
+.empty-state p {
+  font-size: 1.2rem;
+  color: #333;
+  font-weight: 600;
 }
 
-.btn-delete:hover {
-  background: #fff;
-  color: #ff1744;
-}
-
-/* Modal */
 .modal {
   display: none;
   position: fixed;
@@ -170,123 +252,106 @@ h1 {
   height: 100%;
   background: rgba(0, 0, 0, 0.8);
   z-index: 1000;
-  padding: 20px;
-  overflow-y: auto;
-}
-
-.modal.active {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  animation: fadeIn 0.3s ease-out;
 }
 
 .modal-content {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   background: #fff;
-  border: 5px solid #000;
-  box-shadow: 12px 12px 0 #000;
-  padding: 40px;
-  max-width: 600px;
-  width: 100%;
+  border: 6px solid #000;
+  padding: 30px;
+  max-width: 500px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 12px 12px 0px #333;
 }
 
-.modal-header {
-  margin-bottom: 30px;
-}
-
-.modal-header h2 {
-  font-size: 2rem;
-  text-transform: uppercase;
-}
-
-.form-group {
-  margin-bottom: 25px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 10px;
-  font-size: 1.1rem;
-  font-weight: bold;
-  text-transform: uppercase;
-}
-
-.form-group input,
-.form-group textarea {
-  width: 100%;
-  padding: 15px;
-  border: 4px solid #000;
-  font-size: 1rem;
-  font-family: Arial, sans-serif;
-  background: #f5f5f5;
-}
-
-.form-group textarea {
-  min-height: 150px;
-  resize: vertical;
-}
-
-.form-group input:focus,
-.form-group textarea:focus {
-  outline: none;
-  background: #fff;
-}
-
-.modal-actions {
-  display: flex;
-  gap: 15px;
-}
-
-.btn-cancel {
-  background: #fff;
+.modal h3 {
   color: #000;
-}
-
-.btn-cancel:hover {
-  background: #f0f0f0;
-}
-
-/* Empty State */
-.empty-state {
-  text-align: center;
-  padding: 60px 20px;
-  background: #fff;
-  border: 5px solid #000;
-  box-shadow: 8px 8px 0 #000;
-}
-
-.empty-state h2 {
-  font-size: 2rem;
-  margin-bottom: 15px;
+  font-size: 1.6rem;
+  margin-bottom: 20px;
   text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
-.empty-state p {
+.close-modal {
+  position: absolute;
+  top: 10px;
+  right: 15px;
+  background: #ff4444;
+  color: #fff;
+  border: none;
+  width: 30px;
+  height: 30px;
   font-size: 1.2rem;
-  font-family: Arial, sans-serif;
-  color: #666;
+  font-weight: bold;
+  cursor: pointer;
+  border: 3px solid #000;
 }
 
-/* Responsive */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(50px) rotate(-1deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(-1deg);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.8) rotate(5deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @media (max-width: 768px) {
-  h1 {
-    font-size: 1.8rem;
+  .controls {
+    transform: rotate(0deg);
+    padding: 20px;
   }
 
-  header {
-    text-align: center;
-    justify-content: center;
-  }
-
-  .notes-grid {
+  .bento-grid {
     grid-template-columns: 1fr;
     gap: 20px;
   }
 
-  .modal-content {
-    padding: 25px;
+  .note-card:nth-child(odd),
+  .note-card:nth-child(even) {
+    transform: rotate(0deg);
   }
 
-  .modal-actions {
-    flex-direction: column;
+  .note-actions {
+    justify-content: center;
   }
 }
