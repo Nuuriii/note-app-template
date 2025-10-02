@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neo Notes - Brutalist Note App</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="header">
+      <h1>Neo Notes</h1>
+      <div class="header-subtitle">Brutalist Note-Taking Experience</div>
+    </div>
+
+    <div class="container">
+      <div class="stats">
+        <div class="stat-item">
+          <div class="stat-number" id="totalNotes">0</div>
+          <div class="stat-label">Total Notes</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" id="todayNotes">0</div>
+          <div class="stat-label">Today</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number" id="weekNotes">0</div>
+          <div class="stat-label">This Week</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="addNoteBtn">+ Add New Note</button>
+      </div>
+
+      <div class="search-container">
+        <input
+          type="text"
+          class="search-input"
+          id="searchInput"
+          placeholder="Search notes..."
+        />
+      </div>
+
+      <div class="bento-grid" id="notesGrid">
+        <!-- Notes will be dynamically inserted here -->
+      </div>
+
+      <div class="empty-state" id="emptyState" style="display: none">
+        <h3>No Notes Found</h3>
+        <p>Start by creating your first note!</p>
+      </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="noteModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modalTitle">Add New Note</h2>
+          <button class="close-btn" id="closeModal">×</button>
+        </div>
+        <form id="noteForm">
+          <div class="form-group">
+            <label class="form-label" for="noteTitle">Title</label>
+            <input type="text" class="form-input" id="noteTitle" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="noteContent">Content</label>
+            <textarea
+              class="form-input form-textarea"
+              id="noteContent"
+              required
+            ></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" id="cancelBtn">Cancel</button>
+            <button type="submit" class="btn" id="saveBtn">Save Note</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="main.js"></script>
+  </body>
+</html>
