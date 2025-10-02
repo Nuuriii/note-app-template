@@ -1,181 +1,219 @@
-class NotesApp {
+class NeoNotesApp {
   constructor() {
-    this.notes = JSON.parse(localStorage.getItem("notes")) || [];
-    this.editingId = null;
-    this.deleteId = null;
-    this.init();
-  }
-
-  init() {
-    this.bindEvents();
+    this.notes = this.loadNotes();
+    this.currentNoteId = null;
+    this.filteredNotes = [...this.notes];
+    this.initializeElements();
+    this.attachEventListeners();
     this.renderNotes();
+    this.updateStats();
   }
 
-  bindEvents() {
-    document.getElementById("noteForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      this.handleSubmit();
+  initializeElements() {
+    this.notesGrid = document.getElementById("notesGrid");
+    this.modal = document.getElementById("noteModal");
+    this.noteForm = document.getElementById("noteForm");
+    this.addBtn = document.getElementById("addNoteBtn");
+    this.closeBtn = document.getElementById("closeModal");
+    this.cancelBtn = document.getElementById("cancelBtn");
+    this.searchInput = document.getElementById("searchInput");
+    this.modalTitle = document.getElementById("modalTitle");
+    this.emptyState = document.getElementById("emptyState");
+  }
+
+  attachEventListeners() {
+    this.addBtn.addEventListener("click", () => this.openModal());
+    this.closeBtn.addEventListener("click", () => this.closeModal());
+    this.cancelBtn.addEventListener("click", () => this.closeModal());
+    this.noteForm.addEventListener("submit", (e) => this.handleFormSubmit(e));
+    this.searchInput.addEventListener("input", (e) =>
+      this.handleSearch(e.target.value)
+    );
+
+    // Close modal when clicking outside
+    this.modal.addEventListener("click", (e) => {
+      if (e.target === this.modal) {
+        this.closeModal();
+      }
     });
 
-    document.getElementById("cancelBtn").addEventListener("click", () => {
-      this.cancelEdit();
+    // Keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        this.closeModal();
+      }
+      if (e.ctrlKey && e.key === "n") {
+        e.preventDefault();
+        this.openModal();
+      }
     });
   }
 
-  handleSubmit() {
+  loadNotes() {
+    const stored = localStorage.getItem("neo-notes");
+    return stored ? JSON.parse(stored) : [];
+  }
+
+  saveNotes() {
+    localStorage.setItem("neo-notes", JSON.stringify(this.notes));
+  }
+
+  generateId() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2);
+  }
+
+  openModal(noteId = null) {
+    this.currentNoteId = noteId;
+    const note = noteId ? this.notes.find((n) => n.id === noteId) : null;
+
+    this.modalTitle.textContent = note ? "Edit Note" : "Add New Note";
+    document.getElementById("noteTitle").value = note ? note.title : "";
+    document.getElementById("noteContent").value = note ? note.content : "";
+
+    this.modal.classList.add("active");
+    document.body.style.overflow = "hidden";
+
+    // Focus on title input
+    setTimeout(() => {
+      document.getElementById("noteTitle").focus();
+    }, 100);
+  }
+
+  closeModal() {
+    this.modal.classList.remove("active");
+    document.body.style.overflow = "auto";
+    this.currentNoteId = null;
+    this.noteForm.reset();
+  }
+
+  handleFormSubmit(e) {
+    e.preventDefault();
+
     const title = document.getElementById("noteTitle").value.trim();
     const content = document.getElementById("noteContent").value.trim();
 
-    if (!title || !content) {
-      this.showNotification("Judul dan isi note harus diisi!", "error");
-      return;
-    }
+    if (!title || !content) return;
 
-    if (this.editingId) {
-      this.updateNote(this.editingId, title, content);
+    if (this.currentNoteId) {
+      // Edit existing note
+      const noteIndex = this.notes.findIndex(
+        (n) => n.id === this.currentNoteId
+      );
+      if (noteIndex > -1) {
+        this.notes[noteIndex].title = title;
+        this.notes[noteIndex].content = content;
+        this.notes[noteIndex].updatedAt = new Date().toISOString();
+      }
     } else {
-      this.addNote(title, content);
-    }
-
-    this.clearForm();
-    this.renderNotes();
-  }
-
-  addNote(title, content) {
-    const note = {
-      id: Date.now(),
-      title,
-      content,
-      createdAt: new Date().toLocaleString("id-ID"),
-    };
-
-    this.notes.unshift(note);
-    this.saveToLocalStorage();
-    this.showNotification("Note berhasil ditambahkan! 🎉", "success");
-  }
-
-  updateNote(id, title, content) {
-    const noteIndex = this.notes.findIndex((note) => note.id === id);
-    if (noteIndex !== -1) {
-      this.notes[noteIndex] = {
-        ...this.notes[noteIndex],
+      // Create new note
+      const newNote = {
+        id: this.generateId(),
         title,
         content,
-        updatedAt: new Date().toLocaleString("id-ID"),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
-      this.saveToLocalStorage();
-      this.showNotification("Note berhasil diupdate! ✨", "success");
-      this.cancelEdit();
+      this.notes.unshift(newNote);
     }
+
+    this.saveNotes();
+    this.closeModal();
+    this.applyCurrentFilter();
+    this.updateStats();
   }
 
   deleteNote(id) {
-    this.notes = this.notes.filter((note) => note.id !== id);
-    this.saveToLocalStorage();
-    this.renderNotes();
-    this.showNotification("Note berhasil dihapus! 🗑️", "success");
-  }
-
-  editNote(id) {
-    const note = this.notes.find((note) => note.id === id);
-    if (note) {
-      document.getElementById("noteTitle").value = note.title;
-      document.getElementById("noteContent").value = note.content;
-      document.getElementById("submitBtn").textContent = "Update Note";
-      document.getElementById("cancelBtn").style.display = "inline-block";
-      this.editingId = id;
-
-      // Scroll to form
-      document.querySelector(".controls").scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
+    if (confirm("Are you sure you want to delete this note?")) {
+      this.notes = this.notes.filter((note) => note.id !== id);
+      this.saveNotes();
+      this.applyCurrentFilter();
+      this.updateStats();
     }
   }
 
-  cancelEdit() {
-    this.editingId = null;
-    document.getElementById("submitBtn").textContent = "Tambah Note";
-    document.getElementById("cancelBtn").style.display = "none";
-    this.clearForm();
+  handleSearch(query) {
+    const searchTerm = query.toLowerCase().trim();
+
+    if (!searchTerm) {
+      this.filteredNotes = [...this.notes];
+    } else {
+      this.filteredNotes = this.notes.filter(
+        (note) =>
+          note.title.toLowerCase().includes(searchTerm) ||
+          note.content.toLowerCase().includes(searchTerm)
+      );
+    }
+
+    this.renderNotes();
   }
 
-  clearForm() {
-    document.getElementById("noteTitle").value = "";
-    document.getElementById("noteContent").value = "";
+  applyCurrentFilter() {
+    const searchTerm = this.searchInput.value.toLowerCase().trim();
+    this.handleSearch(searchTerm);
+  }
+
+  formatDate(dateString) {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffTime = Math.abs(now - date);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays === 1) return "Today";
+    if (diffDays === 2) return "Yesterday";
+    if (diffDays <= 7) return `${diffDays - 1} days ago`;
+
+    return date.toLocaleDateString();
+  }
+
+  truncateContent(content, maxLength = 150) {
+    return content.length > maxLength
+      ? content.substring(0, maxLength) + "..."
+      : content;
   }
 
   renderNotes() {
-    const notesGrid = document.getElementById("notesGrid");
-
-    if (this.notes.length === 0) {
-      notesGrid.innerHTML = `
-                        <div class="empty-state">
-                            <h3>🎯 Belum Ada Note</h3>
-                            <p>Mulai buat note pertama kamu sekarang!</p>
-                        </div>
-                    `;
+    if (this.filteredNotes.length === 0) {
+      this.notesGrid.style.display = "none";
+      this.emptyState.style.display = "block";
       return;
     }
 
-    notesGrid.innerHTML = this.notes
+    this.notesGrid.style.display = "grid";
+    this.emptyState.style.display = "none";
+
+    this.notesGrid.innerHTML = this.filteredNotes
       .map(
         (note) => `
-                    <div class="note-card" style="animation-delay: ${
-                      Math.random() * 0.3
-                    }s">
-                        <div class="note-title">${this.escapeHtml(
-                          note.title
-                        )}</div>
+                    <div class="note-card" data-note-id="${note.id}">
+                        <div class="note-header">
+                            <div class="note-title">${this.escapeHtml(
+                              note.title
+                            )}</div>
+                            <div class="note-actions">
+                                <button class="note-btn edit" onclick="app.openModal('${
+                                  note.id
+                                }')">Edit</button>
+                                <button class="note-btn delete" onclick="app.deleteNote('${
+                                  note.id
+                                }')">Del</button>
+                            </div>
+                        </div>
                         <div class="note-content">${this.escapeHtml(
-                          note.content
-                        ).replace(/\n/g, "<br>")}</div>
-                        <div class="note-date">
-                            📅 ${note.createdAt}
-                            ${
-                              note.updatedAt
-                                ? `<br>🔄 Update: ${note.updatedAt}`
-                                : ""
-                            }
-                        </div>
-                        <div class="note-actions">
-                            <button class="btn btn-edit" onclick="notesApp.editNote(${
-                              note.id
-                            })">
-                                ✏️ Edit
-                            </button>
-                            <button class="btn btn-danger" onclick="notesApp.showDeleteModal(${
-                              note.id
-                            })">
-                                🗑️ Hapus
-                            </button>
-                        </div>
+                          this.truncateContent(note.content)
+                        )}</div>
+                        <div class="note-date">${this.formatDate(
+                          note.createdAt
+                        )}</div>
                     </div>
                 `
       )
       .join("");
-  }
 
-  showDeleteModal(id) {
-    this.deleteId = id;
-    document.getElementById("deleteModal").style.display = "block";
-  }
-
-  confirmDelete() {
-    if (this.deleteId) {
-      this.deleteNote(this.deleteId);
-      this.deleteId = null;
-    }
-    this.closeDeleteModal();
-  }
-
-  closeDeleteModal() {
-    document.getElementById("deleteModal").style.display = "none";
-    this.deleteId = null;
-  }
-
-  saveToLocalStorage() {
-    localStorage.setItem("notes", JSON.stringify(this.notes));
+    // Add stagger animation
+    const cards = this.notesGrid.querySelectorAll(".note-card");
+    cards.forEach((card, index) => {
+      card.style.animationDelay = `${index * 0.1}s`;
+    });
   }
 
   escapeHtml(text) {
@@ -184,103 +222,63 @@ class NotesApp {
     return div.innerHTML;
   }
 
-  showNotification(message, type = "success") {
-    // Create notification element
-    const notification = document.createElement("div");
-    notification.style.cssText = `
-                    position: fixed;
-                    top: 20px;
-                    right: 20px;
-                    background: ${type === "success" ? "#44ff44" : "#ff4444"};
-                    color: #000;
-                    padding: 15px 25px;
-                    border: 4px solid #000;
-                    font-family: 'Courier New', monospace;
-                    font-weight: 700;
-                    font-size: 1rem;
-                    z-index: 10000;
-                    box-shadow: 6px 6px 0px #333;
-                    animation: slideInRight 0.3s ease-out;
-                    max-width: 300px;
-                    word-wrap: break-word;
-                `;
+  updateStats() {
+    const total = this.notes.length;
+    const today = this.getTodayNotesCount();
+    const week = this.getWeekNotesCount();
 
-    // Add slide in animation
-    const style = document.createElement("style");
-    style.textContent = `
-                    @keyframes slideInRight {
-                        from {
-                            transform: translateX(100%);
-                            opacity: 0;
-                        }
-                        to {
-                            transform: translateX(0);
-                            opacity: 1;
-                        }
-                    }
-                `;
-    document.head.appendChild(style);
+    document.getElementById("totalNotes").textContent = total;
+    document.getElementById("todayNotes").textContent = today;
+    document.getElementById("weekNotes").textContent = week;
+  }
 
-    notification.textContent = message;
-    document.body.appendChild(notification);
+  getTodayNotesCount() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-    // Remove notification after 3 seconds
-    setTimeout(() => {
-      notification.style.animation = "slideInRight 0.3s ease-out reverse";
-      setTimeout(() => {
-        notification.remove();
-        style.remove();
-      }, 300);
-    }, 3000);
+    return this.notes.filter((note) => {
+      const noteDate = new Date(note.createdAt);
+      noteDate.setHours(0, 0, 0, 0);
+      return noteDate.getTime() === today.getTime();
+    }).length;
+  }
+
+  getWeekNotesCount() {
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+
+    return this.notes.filter((note) => new Date(note.createdAt) >= weekAgo)
+      .length;
   }
 }
 
-// Global functions for modal
-function closeDeleteModal() {
-  notesApp.closeDeleteModal();
+// Initialize the app
+const app = new NeoNotesApp();
+
+// Add some sample data for demonstration (only if no notes exist)
+if (app.notes.length === 0) {
+  const sampleNotes = [
+    {
+      id: "sample1",
+      title: "Welcome to Neo Notes!",
+      content:
+        "This is your first note in the brutalist note-taking experience. You can edit, delete, or create new notes. The design is bold, functional, and gets things done!",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "sample2",
+      title: "Features Overview",
+      content:
+        "Neo Notes includes:\n• Create, edit, and delete notes\n• Search functionality\n• Local storage persistence\n• Responsive bento grid layout\n• Laravel-inspired color scheme\n• Neo-brutalist design",
+      createdAt: new Date(Date.now() - 86400000).toISOString(),
+      updatedAt: new Date(Date.now() - 86400000).toISOString(),
+    },
+  ];
+
+  app.notes = sampleNotes;
+  app.saveNotes();
+  app.filteredNotes = [...app.notes];
+  app.renderNotes();
+  app.updateStats();
 }
-
-function confirmDelete() {
-  notesApp.confirmDelete();
-}
-
-// Initialize app
-const notesApp = new NotesApp();
-
-// Close modal when clicking outside
-document.getElementById("deleteModal").addEventListener("click", function (e) {
-  if (e.target === this) {
-    closeDeleteModal();
-  }
-});
-
-// Handle escape key
-document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape") {
-    closeDeleteModal();
-  }
-});
-
-// Add some fun interactions
-document.addEventListener("DOMContentLoaded", function () {
-  // Add shake animation to buttons on click
-  document.addEventListener("click", function (e) {
-    if (e.target.classList.contains("btn")) {
-      e.target.style.animation = "shake 0.3s ease-in-out";
-      setTimeout(() => {
-        e.target.style.animation = "";
-      }, 300);
-    }
-  });
-
-  // Add shake keyframes
-  const shakeStyle = document.createElement("style");
-  shakeStyle.textContent = `
-                @keyframes shake {
-                    0%, 100% { transform: translateX(0); }
-                    25% { transform: translateX(-2px); }
-                    75% { transform: translateX(2px); }
-                }
-            `;
-  document.head.appendChild(shakeStyle);
-});
