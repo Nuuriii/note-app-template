@@ -1,219 +1,192 @@
-class NeoNotesApp {
+class NotesApp {
   constructor() {
     this.notes = this.loadNotes();
-    this.currentNoteId = null;
-    this.filteredNotes = [...this.notes];
-    this.initializeElements();
-    this.attachEventListeners();
+    this.currentEditId = null;
+    this.initEventListeners();
     this.renderNotes();
-    this.updateStats();
   }
 
-  initializeElements() {
-    this.notesGrid = document.getElementById("notesGrid");
-    this.modal = document.getElementById("noteModal");
-    this.noteForm = document.getElementById("noteForm");
-    this.addBtn = document.getElementById("addNoteBtn");
-    this.closeBtn = document.getElementById("closeModal");
-    this.cancelBtn = document.getElementById("cancelBtn");
-    this.searchInput = document.getElementById("searchInput");
-    this.modalTitle = document.getElementById("modalTitle");
-    this.emptyState = document.getElementById("emptyState");
-  }
+  initEventListeners() {
+    // Add note form
+    document.getElementById("noteForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      this.addNote();
+    });
 
-  attachEventListeners() {
-    this.addBtn.addEventListener("click", () => this.openModal());
-    this.closeBtn.addEventListener("click", () => this.closeModal());
-    this.cancelBtn.addEventListener("click", () => this.closeModal());
-    this.noteForm.addEventListener("submit", (e) => this.handleFormSubmit(e));
-    this.searchInput.addEventListener("input", (e) =>
-      this.handleSearch(e.target.value)
-    );
+    // Edit note form
+    document.getElementById("editForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      this.updateNote();
+    });
+
+    // Modal controls
+    document.getElementById("closeModal").addEventListener("click", () => {
+      this.closeModal();
+    });
+
+    document.getElementById("cancelEdit").addEventListener("click", () => {
+      this.closeModal();
+    });
 
     // Close modal when clicking outside
-    this.modal.addEventListener("click", (e) => {
-      if (e.target === this.modal) {
+    document.getElementById("editModal").addEventListener("click", (e) => {
+      if (e.target.id === "editModal") {
         this.closeModal();
       }
     });
 
-    // Keyboard shortcuts
+    // Escape key to close modal
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         this.closeModal();
       }
-      if (e.ctrlKey && e.key === "n") {
-        e.preventDefault();
-        this.openModal();
-      }
     });
-  }
-
-  loadNotes() {
-    const stored = localStorage.getItem("neo-notes");
-    return stored ? JSON.parse(stored) : [];
-  }
-
-  saveNotes() {
-    localStorage.setItem("neo-notes", JSON.stringify(this.notes));
   }
 
   generateId() {
     return Date.now().toString(36) + Math.random().toString(36).substr(2);
   }
 
-  openModal(noteId = null) {
-    this.currentNoteId = noteId;
-    const note = noteId ? this.notes.find((n) => n.id === noteId) : null;
-
-    this.modalTitle.textContent = note ? "Edit Note" : "Add New Note";
-    document.getElementById("noteTitle").value = note ? note.title : "";
-    document.getElementById("noteContent").value = note ? note.content : "";
-
-    this.modal.classList.add("active");
-    document.body.style.overflow = "hidden";
-
-    // Focus on title input
-    setTimeout(() => {
-      document.getElementById("noteTitle").focus();
-    }, 100);
-  }
-
-  closeModal() {
-    this.modal.classList.remove("active");
-    document.body.style.overflow = "auto";
-    this.currentNoteId = null;
-    this.noteForm.reset();
-  }
-
-  handleFormSubmit(e) {
-    e.preventDefault();
-
+  addNote() {
     const title = document.getElementById("noteTitle").value.trim();
     const content = document.getElementById("noteContent").value.trim();
 
     if (!title || !content) return;
 
-    if (this.currentNoteId) {
-      // Edit existing note
-      const noteIndex = this.notes.findIndex(
-        (n) => n.id === this.currentNoteId
-      );
-      if (noteIndex > -1) {
-        this.notes[noteIndex].title = title;
-        this.notes[noteIndex].content = content;
-        this.notes[noteIndex].updatedAt = new Date().toISOString();
-      }
-    } else {
-      // Create new note
-      const newNote = {
-        id: this.generateId(),
-        title,
-        content,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      this.notes.unshift(newNote);
-    }
+    const note = {
+      id: this.generateId(),
+      title,
+      content,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.notes.unshift(note);
+    this.saveNotes();
+    this.renderNotes();
+    this.clearForm();
+    this.showNotification("Note added successfully!");
+  }
+
+  editNote(id) {
+    const note = this.notes.find((n) => n.id === id);
+    if (!note) return;
+
+    this.currentEditId = id;
+    document.getElementById("editTitle").value = note.title;
+    document.getElementById("editContent").value = note.content;
+    document.getElementById("editModal").classList.add("active");
+    document.body.style.overflow = "hidden";
+  }
+
+  updateNote() {
+    const title = document.getElementById("editTitle").value.trim();
+    const content = document.getElementById("editContent").value.trim();
+
+    if (!title || !content || !this.currentEditId) return;
+
+    const noteIndex = this.notes.findIndex((n) => n.id === this.currentEditId);
+    if (noteIndex === -1) return;
+
+    this.notes[noteIndex] = {
+      ...this.notes[noteIndex],
+      title,
+      content,
+      updatedAt: new Date().toISOString(),
+    };
 
     this.saveNotes();
+    this.renderNotes();
     this.closeModal();
-    this.applyCurrentFilter();
-    this.updateStats();
+    this.showNotification("Note updated successfully!");
   }
 
   deleteNote(id) {
-    if (confirm("Are you sure you want to delete this note?")) {
-      this.notes = this.notes.filter((note) => note.id !== id);
-      this.saveNotes();
-      this.applyCurrentFilter();
-      this.updateStats();
-    }
-  }
+    if (!confirm("Are you sure you want to delete this note?")) return;
 
-  handleSearch(query) {
-    const searchTerm = query.toLowerCase().trim();
-
-    if (!searchTerm) {
-      this.filteredNotes = [...this.notes];
-    } else {
-      this.filteredNotes = this.notes.filter(
-        (note) =>
-          note.title.toLowerCase().includes(searchTerm) ||
-          note.content.toLowerCase().includes(searchTerm)
-      );
-    }
-
+    this.notes = this.notes.filter((n) => n.id !== id);
+    this.saveNotes();
     this.renderNotes();
+    this.showNotification("Note deleted successfully!");
   }
 
-  applyCurrentFilter() {
-    const searchTerm = this.searchInput.value.toLowerCase().trim();
-    this.handleSearch(searchTerm);
+  closeModal() {
+    document.getElementById("editModal").classList.remove("active");
+    document.body.style.overflow = "auto";
+    this.currentEditId = null;
+  }
+
+  clearForm() {
+    document.getElementById("noteTitle").value = "";
+    document.getElementById("noteContent").value = "";
   }
 
   formatDate(dateString) {
     const date = new Date(dateString);
-    const now = new Date();
-    const diffTime = Math.abs(now - date);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 1) return "Today";
-    if (diffDays === 2) return "Yesterday";
-    if (diffDays <= 7) return `${diffDays - 1} days ago`;
-
-    return date.toLocaleDateString();
+    const options = {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    };
+    return date.toLocaleDateString("en-US", options);
   }
 
   truncateContent(content, maxLength = 150) {
-    return content.length > maxLength
-      ? content.substring(0, maxLength) + "..."
-      : content;
+    if (content.length <= maxLength) return content;
+    return content.substr(0, maxLength) + "...";
   }
 
   renderNotes() {
-    if (this.filteredNotes.length === 0) {
-      this.notesGrid.style.display = "none";
-      this.emptyState.style.display = "block";
+    const grid = document.getElementById("notesGrid");
+
+    if (this.notes.length === 0) {
+      grid.innerHTML = `
+                        <div class="empty-state">
+                            <h3>No Notes Yet</h3>
+                            <p>Start by creating your first note above!</p>
+                        </div>
+                    `;
       return;
     }
 
-    this.notesGrid.style.display = "grid";
-    this.emptyState.style.display = "none";
-
-    this.notesGrid.innerHTML = this.filteredNotes
+    grid.innerHTML = this.notes
       .map(
         (note) => `
-                    <div class="note-card" data-note-id="${note.id}">
-                        <div class="note-header">
-                            <div class="note-title">${this.escapeHtml(
-                              note.title
-                            )}</div>
-                            <div class="note-actions">
-                                <button class="note-btn edit" onclick="app.openModal('${
-                                  note.id
-                                }')">Edit</button>
-                                <button class="note-btn delete" onclick="app.deleteNote('${
-                                  note.id
-                                }')">Del</button>
-                            </div>
+                    <article class="note-card">
+                        <h3 class="note-title">${this.escapeHtml(
+                          note.title
+                        )}</h3>
+                        <div class="note-date">
+                            Created: ${this.formatDate(note.createdAt)}
+                            ${
+                              note.updatedAt !== note.createdAt
+                                ? `<br>Updated: ${this.formatDate(
+                                    note.updatedAt
+                                  )}`
+                                : ""
+                            }
                         </div>
-                        <div class="note-content">${this.escapeHtml(
+                        <p class="note-content">${this.escapeHtml(
                           this.truncateContent(note.content)
-                        )}</div>
-                        <div class="note-date">${this.formatDate(
-                          note.createdAt
-                        )}</div>
-                    </div>
+                        )}</p>
+                        <div class="note-actions">
+                            <button class="btn btn-secondary btn-small" onclick="app.editNote('${
+                              note.id
+                            }')">
+                                Edit
+                            </button>
+                            <button class="btn btn-danger btn-small" onclick="app.deleteNote('${
+                              note.id
+                            }')">
+                                Delete
+                            </button>
+                        </div>
+                    </article>
                 `
       )
       .join("");
-
-    // Add stagger animation
-    const cards = this.notesGrid.querySelectorAll(".note-card");
-    cards.forEach((card, index) => {
-      card.style.animationDelay = `${index * 0.1}s`;
-    });
   }
 
   escapeHtml(text) {
@@ -222,63 +195,74 @@ class NeoNotesApp {
     return div.innerHTML;
   }
 
-  updateStats() {
-    const total = this.notes.length;
-    const today = this.getTodayNotesCount();
-    const week = this.getWeekNotesCount();
+  showNotification(message) {
+    // Create a simple notification
+    const notification = document.createElement("div");
+    notification.style.cssText = `
+                    position: fixed;
+                    top: 2rem;
+                    right: 2rem;
+                    background: var(--primary-orange);
+                    color: white;
+                    padding: 1rem 2rem;
+                    border: 3px solid var(--border-dark);
+                    box-shadow: var(--shadow-brutal);
+                    font-weight: bold;
+                    text-transform: uppercase;
+                    z-index: 1001;
+                    animation: slideIn 0.3s ease;
+                `;
+    notification.textContent = message;
+    document.body.appendChild(notification);
 
-    document.getElementById("totalNotes").textContent = total;
-    document.getElementById("todayNotes").textContent = today;
-    document.getElementById("weekNotes").textContent = week;
+    // Add CSS animation
+    const style = document.createElement("style");
+    style.textContent = `
+                    @keyframes slideIn {
+                        from { transform: translateX(100%); opacity: 0; }
+                        to { transform: translateX(0); opacity: 1; }
+                    }
+                `;
+    document.head.appendChild(style);
+
+    setTimeout(() => {
+      notification.remove();
+      style.remove();
+    }, 3000);
   }
 
-  getTodayNotesCount() {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    return this.notes.filter((note) => {
-      const noteDate = new Date(note.createdAt);
-      noteDate.setHours(0, 0, 0, 0);
-      return noteDate.getTime() === today.getTime();
-    }).length;
+  loadNotes() {
+    try {
+      const notes = localStorage.getItem("neoNotes");
+      return notes ? JSON.parse(notes) : [];
+    } catch (error) {
+      console.error("Error loading notes:", error);
+      return [];
+    }
   }
 
-  getWeekNotesCount() {
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
-
-    return this.notes.filter((note) => new Date(note.createdAt) >= weekAgo)
-      .length;
+  saveNotes() {
+    try {
+      localStorage.setItem("neoNotes", JSON.stringify(this.notes));
+    } catch (error) {
+      console.error("Error saving notes:", error);
+      alert("Failed to save notes. Please try again.");
+    }
   }
 }
 
 // Initialize the app
-const app = new NeoNotesApp();
+const app = new NotesApp();
 
-// Add some sample data for demonstration (only if no notes exist)
-if (app.notes.length === 0) {
-  const sampleNotes = [
-    {
-      id: "sample1",
-      title: "Welcome to Neo Notes!",
-      content:
-        "This is your first note in the brutalist note-taking experience. You can edit, delete, or create new notes. The design is bold, functional, and gets things done!",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-    {
-      id: "sample2",
-      title: "Features Overview",
-      content:
-        "Neo Notes includes:\n• Create, edit, and delete notes\n• Search functionality\n• Local storage persistence\n• Responsive bento grid layout\n• Laravel-inspired color scheme\n• Neo-brutalist design",
-      createdAt: new Date(Date.now() - 86400000).toISOString(),
-      updatedAt: new Date(Date.now() - 86400000).toISOString(),
-    },
-  ];
+// Add some visual polish with scroll effects
+window.addEventListener("scroll", () => {
+  const cards = document.querySelectorAll(".note-card");
+  cards.forEach((card) => {
+    const rect = card.getBoundingClientRect();
+    const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
 
-  app.notes = sampleNotes;
-  app.saveNotes();
-  app.filteredNotes = [...app.notes];
-  app.renderNotes();
-  app.updateStats();
-}
+    if (isVisible) {
+      card.style.animationDelay = Math.random() * 0.3 + "s";
+    }
+  });
+});
