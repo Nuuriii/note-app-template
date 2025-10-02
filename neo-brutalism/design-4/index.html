@@ -4,81 +4,690 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Neo Notes - Brutalist Note App</title>
-    <link rel="stylesheet" href="styles.css" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --primary-orange: #ff6b35;
+        --secondary-orange: #ff8c42;
+        --dark-orange: #e55a2b;
+        --bg-light: #fff8f5;
+        --bg-white: #ffffff;
+        --text-dark: #1a1a1a;
+        --text-gray: #666666;
+        --border-dark: #000000;
+        --shadow-brutal: 6px 6px 0px #000000;
+        --shadow-hover: 8px 8px 0px #000000;
+      }
+
+      body {
+        font-family: "Arial Black", Arial, sans-serif;
+        background-color: var(--bg-light);
+        color: var(--text-dark);
+        line-height: 1.4;
+        min-height: 100vh;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 3rem;
+      }
+
+      .title {
+        font-size: 3.5rem;
+        font-weight: 900;
+        color: var(--primary-orange);
+        text-transform: uppercase;
+        letter-spacing: -2px;
+        text-shadow: 4px 4px 0px var(--border-dark);
+        margin-bottom: 1rem;
+      }
+
+      .subtitle {
+        font-size: 1.2rem;
+        color: var(--text-gray);
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .add-note-section {
+        background: var(--bg-white);
+        border: 4px solid var(--border-dark);
+        box-shadow: var(--shadow-brutal);
+        padding: 2rem;
+        margin-bottom: 3rem;
+        border-radius: 0;
+      }
+
+      .add-note-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .input-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .input-label {
+        font-weight: bold;
+        color: var(--text-dark);
+        text-transform: uppercase;
+        font-size: 0.9rem;
+        letter-spacing: 1px;
+      }
+
+      .input-field {
+        padding: 1rem;
+        border: 3px solid var(--border-dark);
+        background: var(--bg-white);
+        font-size: 1rem;
+        font-weight: bold;
+        color: var(--text-dark);
+        outline: none;
+        transition: all 0.2s ease;
+      }
+
+      .input-field:focus {
+        border-color: var(--primary-orange);
+        box-shadow: 0 0 0 3px var(--secondary-orange);
+      }
+
+      .textarea-field {
+        resize: vertical;
+        min-height: 120px;
+        font-family: inherit;
+      }
+
+      .btn {
+        padding: 1rem 2rem;
+        background: var(--primary-orange);
+        color: white;
+        border: 3px solid var(--border-dark);
+        font-weight: bold;
+        font-size: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: var(--shadow-brutal);
+      }
+
+      .btn:hover {
+        background: var(--dark-orange);
+        transform: translate(-2px, -2px);
+        box-shadow: var(--shadow-hover);
+      }
+
+      .btn:active {
+        transform: translate(2px, 2px);
+        box-shadow: 2px 2px 0px var(--border-dark);
+      }
+
+      .btn-secondary {
+        background: var(--bg-white);
+        color: var(--text-dark);
+      }
+
+      .btn-secondary:hover {
+        background: var(--bg-light);
+      }
+
+      .btn-danger {
+        background: #ff4444;
+      }
+
+      .btn-danger:hover {
+        background: #cc3333;
+      }
+
+      .notes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 2rem;
+        margin-top: 2rem;
+      }
+
+      .note-card {
+        background: var(--bg-white);
+        border: 4px solid var(--border-dark);
+        box-shadow: var(--shadow-brutal);
+        padding: 1.5rem;
+        transition: all 0.2s ease;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .note-card:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: var(--shadow-hover);
+      }
+
+      .note-card:nth-child(3n + 1) {
+        background: linear-gradient(135deg, var(--bg-white) 0%, #fff0e6 100%);
+      }
+
+      .note-card:nth-child(3n + 2) {
+        background: linear-gradient(135deg, var(--bg-white) 0%, #fffaf7 100%);
+      }
+
+      .note-card:nth-child(3n + 3) {
+        background: linear-gradient(135deg, var(--bg-white) 0%, #fff5f0 100%);
+      }
+
+      .note-title {
+        font-size: 1.3rem;
+        font-weight: 900;
+        color: var(--primary-orange);
+        margin-bottom: 1rem;
+        text-transform: uppercase;
+        letter-spacing: -0.5px;
+        word-break: break-word;
+      }
+
+      .note-content {
+        color: var(--text-dark);
+        font-weight: 500;
+        line-height: 1.5;
+        margin-bottom: 1.5rem;
+        word-break: break-word;
+      }
+
+      .note-date {
+        font-size: 0.8rem;
+        color: var(--text-gray);
+        font-weight: bold;
+        text-transform: uppercase;
+        margin-bottom: 1rem;
+        letter-spacing: 1px;
+      }
+
+      .note-actions {
+        display: flex;
+        gap: 1rem;
+      }
+
+      .btn-small {
+        padding: 0.5rem 1rem;
+        font-size: 0.8rem;
+        flex: 1;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--bg-white);
+        border: 4px solid var(--border-dark);
+        box-shadow: var(--shadow-brutal);
+        margin-top: 2rem;
+      }
+
+      .empty-state h3 {
+        font-size: 2rem;
+        color: var(--primary-orange);
+        margin-bottom: 1rem;
+        text-transform: uppercase;
+      }
+
+      .empty-state p {
+        color: var(--text-gray);
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+        padding: 2rem;
+      }
+
+      .modal.active {
+        display: flex;
+      }
+
+      .modal-content {
+        background: var(--bg-white);
+        border: 4px solid var(--border-dark);
+        box-shadow: var(--shadow-brutal);
+        padding: 2rem;
+        max-width: 500px;
+        width: 100%;
+        max-height: 80vh;
+        overflow-y: auto;
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+      }
+
+      .modal-title {
+        font-size: 1.5rem;
+        font-weight: 900;
+        color: var(--primary-orange);
+        text-transform: uppercase;
+      }
+
+      .close-btn {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        font-weight: bold;
+        cursor: pointer;
+        color: var(--text-dark);
+        padding: 0.5rem;
+      }
+
+      @media (max-width: 768px) {
+        .container {
+          padding: 1rem;
+        }
+
+        .title {
+          font-size: 2.5rem;
+        }
+
+        .notes-grid {
+          grid-template-columns: 1fr;
+          gap: 1.5rem;
+        }
+
+        .note-actions {
+          flex-direction: column;
+        }
+
+        .modal {
+          padding: 1rem;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .title {
+          font-size: 2rem;
+        }
+
+        .add-note-section {
+          padding: 1.5rem;
+        }
+
+        .note-card {
+          padding: 1rem;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div class="header">
-      <h1>Neo Notes</h1>
-      <div class="header-subtitle">Brutalist Note-Taking Experience</div>
-    </div>
-
     <div class="container">
-      <div class="stats">
-        <div class="stat-item">
-          <div class="stat-number" id="totalNotes">0</div>
-          <div class="stat-label">Total Notes</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-number" id="todayNotes">0</div>
-          <div class="stat-label">Today</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-number" id="weekNotes">0</div>
-          <div class="stat-label">This Week</div>
-        </div>
-      </div>
+      <header class="header">
+        <h1 class="title">Neo Notes</h1>
+        <p class="subtitle">Brutalist Note Taking</p>
+      </header>
 
-      <div class="controls">
-        <button class="btn" id="addNoteBtn">+ Add New Note</button>
-      </div>
-
-      <div class="search-container">
-        <input
-          type="text"
-          class="search-input"
-          id="searchInput"
-          placeholder="Search notes..."
-        />
-      </div>
-
-      <div class="bento-grid" id="notesGrid">
-        <!-- Notes will be dynamically inserted here -->
-      </div>
-
-      <div class="empty-state" id="emptyState" style="display: none">
-        <h3>No Notes Found</h3>
-        <p>Start by creating your first note!</p>
-      </div>
-    </div>
-
-    <!-- Modal -->
-    <div class="modal" id="noteModal">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2 class="modal-title" id="modalTitle">Add New Note</h2>
-          <button class="close-btn" id="closeModal">×</button>
-        </div>
-        <form id="noteForm">
-          <div class="form-group">
-            <label class="form-label" for="noteTitle">Title</label>
-            <input type="text" class="form-input" id="noteTitle" required />
+      <section class="add-note-section">
+        <form class="add-note-form" id="noteForm">
+          <div class="input-group">
+            <label class="input-label" for="noteTitle">Note Title</label>
+            <input
+              type="text"
+              id="noteTitle"
+              class="input-field"
+              placeholder="Enter your note title..."
+              required
+            />
           </div>
-          <div class="form-group">
-            <label class="form-label" for="noteContent">Content</label>
+          <div class="input-group">
+            <label class="input-label" for="noteContent">Note Content</label>
             <textarea
-              class="form-input form-textarea"
               id="noteContent"
+              class="input-field textarea-field"
+              placeholder="Write your note here..."
               required
             ></textarea>
           </div>
-          <div class="form-actions">
-            <button type="button" class="btn" id="cancelBtn">Cancel</button>
-            <button type="submit" class="btn" id="saveBtn">Save Note</button>
+          <button type="submit" class="btn" id="submitBtn">Add Note</button>
+        </form>
+      </section>
+
+      <main class="notes-container">
+        <div class="notes-grid" id="notesGrid"></div>
+      </main>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal" id="editModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">Edit Note</h2>
+          <button class="close-btn" id="closeModal">&times;</button>
+        </div>
+        <form class="add-note-form" id="editForm">
+          <div class="input-group">
+            <label class="input-label" for="editTitle">Note Title</label>
+            <input type="text" id="editTitle" class="input-field" required />
+          </div>
+          <div class="input-group">
+            <label class="input-label" for="editContent">Note Content</label>
+            <textarea
+              id="editContent"
+              class="input-field textarea-field"
+              required
+            ></textarea>
+          </div>
+          <div style="display: flex; gap: 1rem">
+            <button type="submit" class="btn">Update Note</button>
+            <button type="button" class="btn btn-secondary" id="cancelEdit">
+              Cancel
+            </button>
           </div>
         </form>
       </div>
     </div>
 
-    <script src="main.js"></script>
+    <script>
+      class NotesApp {
+        constructor() {
+          this.notes = this.loadNotes();
+          this.currentEditId = null;
+          this.initEventListeners();
+          this.renderNotes();
+        }
+
+        initEventListeners() {
+          // Add note form
+          document
+            .getElementById("noteForm")
+            .addEventListener("submit", (e) => {
+              e.preventDefault();
+              this.addNote();
+            });
+
+          // Edit note form
+          document
+            .getElementById("editForm")
+            .addEventListener("submit", (e) => {
+              e.preventDefault();
+              this.updateNote();
+            });
+
+          // Modal controls
+          document
+            .getElementById("closeModal")
+            .addEventListener("click", () => {
+              this.closeModal();
+            });
+
+          document
+            .getElementById("cancelEdit")
+            .addEventListener("click", () => {
+              this.closeModal();
+            });
+
+          // Close modal when clicking outside
+          document
+            .getElementById("editModal")
+            .addEventListener("click", (e) => {
+              if (e.target.id === "editModal") {
+                this.closeModal();
+              }
+            });
+
+          // Escape key to close modal
+          document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+              this.closeModal();
+            }
+          });
+        }
+
+        generateId() {
+          return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        addNote() {
+          const title = document.getElementById("noteTitle").value.trim();
+          const content = document.getElementById("noteContent").value.trim();
+
+          if (!title || !content) return;
+
+          const note = {
+            id: this.generateId(),
+            title,
+            content,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+
+          this.notes.unshift(note);
+          this.saveNotes();
+          this.renderNotes();
+          this.clearForm();
+          this.showNotification("Note added successfully!");
+        }
+
+        editNote(id) {
+          const note = this.notes.find((n) => n.id === id);
+          if (!note) return;
+
+          this.currentEditId = id;
+          document.getElementById("editTitle").value = note.title;
+          document.getElementById("editContent").value = note.content;
+          document.getElementById("editModal").classList.add("active");
+          document.body.style.overflow = "hidden";
+        }
+
+        updateNote() {
+          const title = document.getElementById("editTitle").value.trim();
+          const content = document.getElementById("editContent").value.trim();
+
+          if (!title || !content || !this.currentEditId) return;
+
+          const noteIndex = this.notes.findIndex(
+            (n) => n.id === this.currentEditId
+          );
+          if (noteIndex === -1) return;
+
+          this.notes[noteIndex] = {
+            ...this.notes[noteIndex],
+            title,
+            content,
+            updatedAt: new Date().toISOString(),
+          };
+
+          this.saveNotes();
+          this.renderNotes();
+          this.closeModal();
+          this.showNotification("Note updated successfully!");
+        }
+
+        deleteNote(id) {
+          if (!confirm("Are you sure you want to delete this note?")) return;
+
+          this.notes = this.notes.filter((n) => n.id !== id);
+          this.saveNotes();
+          this.renderNotes();
+          this.showNotification("Note deleted successfully!");
+        }
+
+        closeModal() {
+          document.getElementById("editModal").classList.remove("active");
+          document.body.style.overflow = "auto";
+          this.currentEditId = null;
+        }
+
+        clearForm() {
+          document.getElementById("noteTitle").value = "";
+          document.getElementById("noteContent").value = "";
+        }
+
+        formatDate(dateString) {
+          const date = new Date(dateString);
+          const options = {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          };
+          return date.toLocaleDateString("en-US", options);
+        }
+
+        truncateContent(content, maxLength = 150) {
+          if (content.length <= maxLength) return content;
+          return content.substr(0, maxLength) + "...";
+        }
+
+        renderNotes() {
+          const grid = document.getElementById("notesGrid");
+
+          if (this.notes.length === 0) {
+            grid.innerHTML = `
+                        <div class="empty-state">
+                            <h3>No Notes Yet</h3>
+                            <p>Start by creating your first note above!</p>
+                        </div>
+                    `;
+            return;
+          }
+
+          grid.innerHTML = this.notes
+            .map(
+              (note) => `
+                    <article class="note-card">
+                        <h3 class="note-title">${this.escapeHtml(
+                          note.title
+                        )}</h3>
+                        <div class="note-date">
+                            Created: ${this.formatDate(note.createdAt)}
+                            ${
+                              note.updatedAt !== note.createdAt
+                                ? `<br>Updated: ${this.formatDate(
+                                    note.updatedAt
+                                  )}`
+                                : ""
+                            }
+                        </div>
+                        <p class="note-content">${this.escapeHtml(
+                          this.truncateContent(note.content)
+                        )}</p>
+                        <div class="note-actions">
+                            <button class="btn btn-secondary btn-small" onclick="app.editNote('${
+                              note.id
+                            }')">
+                                Edit
+                            </button>
+                            <button class="btn btn-danger btn-small" onclick="app.deleteNote('${
+                              note.id
+                            }')">
+                                Delete
+                            </button>
+                        </div>
+                    </article>
+                `
+            )
+            .join("");
+        }
+
+        escapeHtml(text) {
+          const div = document.createElement("div");
+          div.textContent = text;
+          return div.innerHTML;
+        }
+
+        showNotification(message) {
+          // Create a simple notification
+          const notification = document.createElement("div");
+          notification.style.cssText = `
+                    position: fixed;
+                    top: 2rem;
+                    right: 2rem;
+                    background: var(--primary-orange);
+                    color: white;
+                    padding: 1rem 2rem;
+                    border: 3px solid var(--border-dark);
+                    box-shadow: var(--shadow-brutal);
+                    font-weight: bold;
+                    text-transform: uppercase;
+                    z-index: 1001;
+                    animation: slideIn 0.3s ease;
+                `;
+          notification.textContent = message;
+          document.body.appendChild(notification);
+
+          // Add CSS animation
+          const style = document.createElement("style");
+          style.textContent = `
+                    @keyframes slideIn {
+                        from { transform: translateX(100%); opacity: 0; }
+                        to { transform: translateX(0); opacity: 1; }
+                    }
+                `;
+          document.head.appendChild(style);
+
+          setTimeout(() => {
+            notification.remove();
+            style.remove();
+          }, 3000);
+        }
+
+        loadNotes() {
+          try {
+            const notes = localStorage.getItem("neoNotes");
+            return notes ? JSON.parse(notes) : [];
+          } catch (error) {
+            console.error("Error loading notes:", error);
+            return [];
+          }
+        }
+
+        saveNotes() {
+          try {
+            localStorage.setItem("neoNotes", JSON.stringify(this.notes));
+          } catch (error) {
+            console.error("Error saving notes:", error);
+            alert("Failed to save notes. Please try again.");
+          }
+        }
+      }
+
+      // Initialize the app
+      const app = new NotesApp();
+
+      // Add some visual polish with scroll effects
+      window.addEventListener("scroll", () => {
+        const cards = document.querySelectorAll(".note-card");
+        cards.forEach((card) => {
+          const rect = card.getBoundingClientRect();
+          const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+
+          if (isVisible) {
+            card.style.animationDelay = Math.random() * 0.3 + "s";
+          }
+        });
+      });
+    </script>
   </body>
 </html>
